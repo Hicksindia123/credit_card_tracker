@@ -13,6 +13,7 @@ export const ALLOWED_EMAILS = [
   'easg@hicksindia.com',
   'yatharth@hicksindia.com',
   'sg@hicksindia.com',
+  'mis@hicksindia.com',
 ] as const;
 
 export function isConfiguredValue(val: string): boolean {
