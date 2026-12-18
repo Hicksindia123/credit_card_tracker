@@ -1,0 +1,10 @@
+id,timestamp,date,amount,credit_card,purpose,status,invoice_url,otp,created_by
+PAY-A1B2C3D4,2026-10-04T09:15:00.000Z,2026-10-04,18500,HDFC Regalia Gold,AWS Cloud Hosting Oct,Done,https://drive.google.com/file/d/EXAMPLE_REPLACE_OR_DELETE/view,482910,easg@hicksindia.com
+PAY-E5F6G7H8,2026-10-12T11:40:00.000Z,2026-10-12,6450,ICICI Sapphiro,Google Workspace Renewal,Done,https://drive.google.com/file/d/EXAMPLE_REPLACE_OR_DELETE/view,091244,yatharth@hicksindia.com
+PAY-I9J0K1L2,2026-10-25T16:05:00.000Z,2026-10-25,14200,Amex Platinum Travel,Delhi Client Flight Booking,Done,https://drive.google.com/file/d/EXAMPLE_REPLACE_OR_DELETE/view,773105,sg@hicksindia.com
+PAY-M3N4O5P6,2026-11-03T10:20:00.000Z,2026-11-03,24999,HDFC Regalia Gold,Meta Ads Campaign Nov,Done,https://drive.google.com/file/d/EXAMPLE_REPLACE_OR_DELETE/view,551029,easg@hicksindia.com
+PAY-Q7R8S9T0,2026-11-18T14:50:00.000Z,2026-11-18,4800,Axis Atlas,Office Stationery & Printer Ink,Pending,,318490,yatharth@hicksindia.com
+PAY-U1V2W3X4,2026-11-27T17:10:00.000Z,2026-11-27,32000,Amex Platinum Travel,Team Offsite Hotel Deposit,Done,https://drive.google.com/file/d/EXAMPLE_REPLACE_OR_DELETE/view,602918,sg@hicksindia.com
+PAY-Y5Z6A7B8,2026-12-02T08:45:00.000Z,2026-12-02,19250,HDFC Regalia Gold,AWS Cloud Hosting Dec,Done,https://drive.google.com/file/d/EXAMPLE_REPLACE_OR_DELETE/view,849201,easg@hicksindia.com
+PAY-C9D0E1F2,2026-12-09T13:30:00.000Z,2026-12-09,8900,ICICI Sapphiro,Figma & GitHub Subscriptions,Pending,,004812,yatharth@hicksindia.com
+PAY-G3H4I5J6,2026-12-15T15:12:00.000Z,2026-12-15,11500,Axis Atlas,Courier & Logistics Bulk Topup,Pending,,912045,sg@hicksindia.com
