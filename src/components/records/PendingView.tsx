@@ -78,6 +78,11 @@ export const PendingView: React.FC<PendingViewProps> = ({ payments, onAttachClic
               <p className="text-sm font-semibold text-slate-900 break-words">{p.purpose}</p>
 
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                {p.requested_by && (
+                  <span>
+                    Requested by: <strong className="font-semibold text-slate-700">{p.requested_by}</strong>
+                  </span>
+                )}
                 <span>Logged by {p.created_by}</span>
                 {p.otp && (
                   <span>

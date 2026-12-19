@@ -140,6 +140,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ payments, onGoToPe
       .slice(0, 8);
   }, [payments]);
 
+  const spendByRequester = useMemo(() => {
+    const map: Record<string, { amount: number; count: number }> = {};
+    for (const p of payments) {
+      const key = (p.requested_by || '').trim() || 'Unspecified';
+      if (!map[key]) map[key] = { amount: 0, count: 0 };
+      map[key].amount += p.amount;
+      map[key].count += 1;
+    }
+    return Object.entries(map)
+      .map(([name, info]) => ({
+        requester: name.length > 26 ? `${name.slice(0, 24)}…` : name,
+        fullRequester: name,
+        amount: Math.round(info.amount * 100) / 100,
+        count: info.count,
+      }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 8);
+  }, [payments]);
+
   const statusBreakdown = useMemo(() => {
     let doneCount = 0;
     let doneAmount = 0;
@@ -421,6 +440,50 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ payments, onGoToPe
                   }}
                 />
               </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* 5. Spend by Payment Requested By */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs lg:col-span-2">
+          <div className="mb-4">
+            <h3 className="text-sm font-bold text-slate-900">Spend by Payment Requested By</h3>
+            <p className="text-xs text-slate-500">Total spend attributed to each requester</p>
+          </div>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={spendByRequester}
+                layout="vertical"
+                margin={{ top: 4, right: 20, left: 8, bottom: 4 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                <XAxis
+                  type="number"
+                  tickFormatter={(v) => formatINRCompact(Number(v))}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="requester"
+                  width={135}
+                  tick={{ fontSize: 11, fill: '#334155' }}
+                />
+                <Tooltip
+                  formatter={(value) => [formatINRFull(Number(value)), 'Total Spend']}
+                  labelFormatter={(_label, payload) => {
+                    const row = payload?.[0]?.payload;
+                    if (!row) return '';
+                    return `${row.fullRequester} (${row.count} ${row.count === 1 ? 'payment' : 'payments'})`;
+                  }}
+                  contentStyle={{
+                    borderRadius: '12px',
+                    borderColor: '#e2e8f0',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="amount" fill="#6366f1" radius={[0, 8, 8, 0]} barSize={20} />
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>

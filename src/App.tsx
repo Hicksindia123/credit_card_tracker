@@ -181,7 +181,7 @@ export function App() {
       pushToast(
         'success',
         `Payment logged (${created.id})`,
-        `${formatINRFull(created.amount)} on ${created.credit_card} · Status: ${created.status}`
+        `${formatINRFull(created.amount)} on ${created.credit_card} · Req. by ${created.requested_by} · Status: ${created.status}`
       );
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {

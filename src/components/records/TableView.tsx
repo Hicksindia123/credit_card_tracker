@@ -20,7 +20,14 @@ interface TableViewProps {
   onAttachClick: (payment: Payment) => void;
 }
 
-type SortField = 'date' | 'amount' | 'credit_card' | 'purpose' | 'status' | 'created_by';
+type SortField =
+  | 'date'
+  | 'amount'
+  | 'credit_card'
+  | 'purpose'
+  | 'requested_by'
+  | 'status'
+  | 'created_by';
 type SortDir = 'asc' | 'desc';
 
 export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick }) => {
@@ -29,12 +36,18 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
   const [dateTo, setDateTo] = useState('');
   const [cardFilter, setCardFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Done' | 'Pending'>('ALL');
+  const [requesterFilter, setRequesterFilter] = useState('ALL');
   const [creatorFilter, setCreatorFilter] = useState('ALL');
   const [sortField, setSortField] = useState<SortField>('date');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
   const uniqueCards = useMemo(
     () => Array.from(new Set(payments.map((p) => p.credit_card).filter(Boolean))).sort(),
+    [payments]
+  );
+
+  const uniqueRequesters = useMemo(
+    () => Array.from(new Set(payments.map((p) => p.requested_by).filter(Boolean))).sort(),
     [payments]
   );
 
@@ -49,6 +62,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
     dateTo !== '' ||
     cardFilter !== 'ALL' ||
     statusFilter !== 'ALL' ||
+    requesterFilter !== 'ALL' ||
     creatorFilter !== 'ALL';
 
   const clearFilters = () => {
@@ -57,6 +71,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
     setDateTo('');
     setCardFilter('ALL');
     setStatusFilter('ALL');
+    setRequesterFilter('ALL');
     setCreatorFilter('ALL');
   };
 
@@ -76,9 +91,18 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
       if (dateTo && p.date > dateTo) return false;
       if (cardFilter !== 'ALL' && p.credit_card !== cardFilter) return false;
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
+      if (requesterFilter !== 'ALL' && p.requested_by !== requesterFilter) return false;
       if (creatorFilter !== 'ALL' && p.created_by !== creatorFilter) return false;
       if (q) {
-        const haystack = [p.id, p.purpose, p.credit_card, p.otp, p.created_by, p.status]
+        const haystack = [
+          p.id,
+          p.purpose,
+          p.credit_card,
+          p.requested_by,
+          p.otp,
+          p.created_by,
+          p.status,
+        ]
           .join(' ')
           .toLowerCase();
         if (!haystack.includes(q)) return false;
@@ -98,7 +122,18 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [payments, search, dateFrom, dateTo, cardFilter, statusFilter, creatorFilter, sortField, sortDir]);
+  }, [
+    payments,
+    search,
+    dateFrom,
+    dateTo,
+    cardFilter,
+    statusFilter,
+    requesterFilter,
+    creatorFilter,
+    sortField,
+    sortDir,
+  ]);
 
   const totalAmount = useMemo(
     () => filteredAndSorted.reduce((sum, p) => sum + p.amount, 0),
@@ -117,6 +152,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
       'invoice_url',
       'otp',
       'created_by',
+      'requested_by',
     ];
     const escapeCell = (v: string | number) => {
       const s = String(v ?? '');
@@ -134,6 +170,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
         p.invoice_url,
         p.otp,
         p.created_by,
+        p.requested_by,
       ]
         .map(escapeCell)
         .join(',')
@@ -171,7 +208,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search purpose, card, OTP, ID, or team member..."
+              placeholder="Search purpose, requester, card, OTP, ID, or team member..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
@@ -223,6 +260,20 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
               <option value="ALL">All Statuses</option>
               <option value="Done">Done (Has Invoice)</option>
               <option value="Pending">Pending Invoice</option>
+            </select>
+
+            <select
+              value={requesterFilter}
+              onChange={(e) => setRequesterFilter(e.target.value)}
+              aria-label="Filter by payment requested by"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500"
+            >
+              <option value="ALL">All Requesters</option>
+              {uniqueRequesters.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
             </select>
 
             <select
@@ -292,6 +343,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
                       ['date', 'Date'],
                       ['credit_card', 'Credit Card'],
                       ['purpose', 'Purpose'],
+                      ['requested_by', 'Payment Requested By'],
                       ['amount', 'Amount'],
                       ['status', 'Status'],
                       ['created_by', 'Logged By'],
@@ -341,6 +393,9 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
                     </td>
                     <td className="px-4 py-3.5 text-sm text-slate-700 max-w-xs">
                       <p className="line-clamp-2">{p.purpose}</p>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap text-sm text-slate-700">
+                      {p.requested_by || '—'}
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap text-sm font-bold text-slate-900 tabular-nums">
                       {formatINRFull(p.amount)}

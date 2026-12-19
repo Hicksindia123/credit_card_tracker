@@ -44,11 +44,12 @@ You will collect **4 values** as you follow the steps below:
 Rename the default tab and add two more tabs so you have **exact** case-sensitive names:
 
 1. Tab 1: **`Payments`**
-   - Row 1 headers (columns `A` through `J`):
+   - Row 1 headers (columns `A` through `K`):
      ```
-     id | timestamp | date | amount | credit_card | purpose | status | invoice_url | otp | created_by
+     id | timestamp | date | amount | credit_card | purpose | status | invoice_url | otp | created_by | requested_by
      ```
    - Optional sample rows: import [`seed-data/Payments.csv`](seed-data/Payments.csv) via **File → Import → Upload → Replace current sheet** (or delete sample rows before going live).
+   - **Existing sheets migration:** `addPayment()` automatically calls `ensureRequestedByColumn()` to append the `requested_by` header in column `K` without shifting existing columns `A`–`J`. You can also run `ensureRequestedByColumn` manually once from the Apps Script editor.
 
 2. Tab 2: **`CreditCards`**
    - Row 1 headers (`A` through `D`):
@@ -134,14 +135,30 @@ Rename the default tab and add two more tabs so you have **exact** case-sensitiv
 2. In the top menu, click **Extensions → Apps Script**.
 3. In the Apps Script editor, rename the project (top-left) to **`CC Payment Tracker API`**.
 
-### 3.2 Paste `Code.gs` and `appsscript.json`
+### 3.2 Paste `Code.gs`, `DailyReport.gs`, and `appsscript.json`
 1. In the left sidebar, open `Code.gs`, delete its placeholder `myFunction`, and paste the full contents of [`apps-script/Code.gs`](apps-script/Code.gs).
-2. Replace the two `<<REPLACE_ME>>` values near the top of `Code.gs`:
+2. Add a new script file named `DailyReport.gs` and paste the contents of [`apps-script/DailyReport.gs`](apps-script/DailyReport.gs).
+3. Replace the two `<<REPLACE_ME>>` values near the top of `Code.gs`:
    - `GOOGLE_CLIENT_ID`: paste your Client ID from Step 2.4.
    - `INVOICE_FOLDER_ID`: paste your Drive Folder ID from Step 1.3.
-3. *(Recommended)* Enable manifest editing: click the **Project Settings** gear icon (left sidebar) → check **Show "appsscript.json" manifest file in editor**.
-4. Return to **Editor** (`</>`), click `appsscript.json`, and replace its contents with [`apps-script/appsscript.json`](apps-script/appsscript.json).
-5. Click the **Save** icon (or `Ctrl+S`).
+4. *(Recommended)* Enable manifest editing: click the **Project Settings** gear icon (left sidebar) → check **Show "appsscript.json" manifest file in editor**.
+5. Return to **Editor** (`</>`), click `appsscript.json`, and replace its contents with [`apps-script/appsscript.json`](apps-script/appsscript.json).
+6. Click the **Save** icon (or `Ctrl+S`).
+
+### 3.2b Configure Scheduled Daily PDF Email Report
+The backend includes an automated end-of-day trigger (`apps-script/DailyReport.gs`) that generates a **single-page A4 PDF** (daily payment details + MTD summary with `requested_by` and card breakdowns) and emails it via `GmailApp.sendEmail()`.
+
+> **Note on SMTP credentials:** Google Apps Script runs inside Google's managed V8 sandbox and does not support raw TCP/SMTP sockets. Mail is sent via Google Workspace OAuth (`gmail.send` scope). To send as `mis@hicksindia.com`, either deploy the script from that account or add/verify `mis@hicksindia.com` under **Gmail → Settings → Accounts → Send mail as**.
+
+1. In the Apps Script editor, go to **Project Settings → Script Properties** and add:
+   - `REPORT_FROM` = `mis@hicksindia.com`
+   - `REPORT_RECIPIENTS` = `yatharth@hicksindia.com,sg@hicksindia.com`
+   - `REPORT_SCHEDULE_HOUR` = `19` *(24-hour clock in `REPORT_TIMEZONE`, e.g. `19` for 7:00 PM IST)*
+   - `REPORT_SCHEDULE_MINUTE` = `0` *(Apps Script triggers run within ±15 minutes of this minute)*
+   - `REPORT_TIMEZONE` = `Asia/Kolkata`
+   - `REPORT_ENABLED` = `true`
+2. In the editor toolbar dropdown, select **`setupDailyReportTrigger`** and click **Run** (approve the additional Gmail & trigger permissions when prompted).
+3. To test immediately without waiting for the schedule, run **`sendDailyPaymentReport`**. To pause the schedule later, run **`removeDailyReportTrigger`** or set `REPORT_ENABLED` to `false`.
 
 ### 3.3 Authorize & Test Permissions Once
 1. In the Apps Script toolbar dropdown (next to Debug), select `listCreditCards` and click **Run**.

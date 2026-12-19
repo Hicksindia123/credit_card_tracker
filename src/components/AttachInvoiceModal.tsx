@@ -98,6 +98,12 @@ export const AttachInvoiceModal: React.FC<AttachInvoiceModalProps> = ({
               <span className="text-slate-500">Amount</span>
               <span className="font-bold text-slate-900">{formatINRFull(payment.amount)}</span>
             </div>
+            {payment.requested_by && (
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Payment Requested By</span>
+                <span className="font-medium text-slate-800 text-right">{payment.requested_by}</span>
+              </div>
+            )}
             <div className="pt-1 border-t border-slate-200/70">
               <span className="text-slate-500">Purpose: </span>
               <span className="font-medium text-slate-800">{payment.purpose}</span>

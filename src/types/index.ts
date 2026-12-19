@@ -7,6 +7,7 @@ export interface Payment {
   amount: number;
   credit_card: string;
   purpose: string;
+  requested_by: string;
   status: PaymentStatus;
   invoice_url: string;
   otp: string;
@@ -39,6 +40,7 @@ export interface AddPaymentPayload {
   amount: number;
   credit_card: string;
   purpose: string;
+  requested_by: string;
   status: PaymentStatus;
   otp: string;
   file?: FileUploadPayload;

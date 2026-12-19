@@ -4,6 +4,7 @@ import {
   CreditCard as CreditCardIcon,
   FileText,
   KeyRound,
+  User,
   Upload,
   CheckCircle2,
   Clock,
@@ -45,6 +46,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
   const [amountStr, setAmountStr] = useState<string>('');
   const [creditCard, setCreditCard] = useState<string>('');
   const [purpose, setPurpose] = useState<string>('');
+  const [requestedBy, setRequestedBy] = useState<string>('');
   const [invoiceMode, setInvoiceMode] = useState<PaymentStatus>('Done');
   const [file, setFile] = useState<File | null>(null);
   const [otp, setOtp] = useState<string>('');
@@ -93,6 +95,12 @@ export const EntryForm: React.FC<EntryFormProps> = ({
       nextErrors.purpose = 'Purpose must be 500 characters or less.';
     }
 
+    if (!requestedBy.trim()) {
+      nextErrors.requestedBy = 'Payment Requested By is required.';
+    } else if (requestedBy.trim().length > 120) {
+      nextErrors.requestedBy = 'Payment Requested By must be 120 characters or less.';
+    }
+
     if (invoiceMode === 'Done' && !file) {
       nextErrors.file = 'Please upload an invoice image or PDF, or switch to "Mark Pending".';
     }
@@ -110,6 +118,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
     setAmountStr('');
     setCreditCard('');
     setPurpose('');
+    setRequestedBy('');
     setInvoiceMode('Done');
     setFile(null);
     setOtp('');
@@ -130,6 +139,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
         amount: Math.round(parsedAmount * 100) / 100,
         credit_card: creditCard,
         purpose: purpose.trim(),
+        requested_by: requestedBy.trim(),
         status: invoiceMode,
         otp: otp.trim(),
       };
@@ -312,6 +322,38 @@ export const EntryForm: React.FC<EntryFormProps> = ({
               ))}
             </div>
             {errors.purpose && <p className="mt-1 text-xs text-rose-600">{errors.purpose}</p>}
+          </div>
+
+          {/* Row 3b: Payment Requested By */}
+          <div>
+            <label
+              htmlFor="payment-requested-by"
+              className="block text-sm font-semibold text-slate-700 mb-1.5"
+            >
+              Payment Requested By <span className="text-rose-500">*</span>
+            </label>
+            <div className="relative">
+              <User className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="payment-requested-by"
+                type="text"
+                maxLength={120}
+                placeholder="e.g., Himanshu"
+                value={requestedBy}
+                onChange={(e) => {
+                  setRequestedBy(e.target.value);
+                  setErrors((prev) => ({ ...prev, requestedBy: '' }));
+                }}
+                className={`w-full rounded-xl border bg-white pl-10 pr-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 transition-shadow ${
+                  errors.requestedBy
+                    ? 'border-rose-300 focus:ring-rose-500/20'
+                    : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20'
+                }`}
+              />
+            </div>
+            {errors.requestedBy && (
+              <p className="mt-1 text-xs text-rose-600">{errors.requestedBy}</p>
+            )}
           </div>
 
           {/* Row 4: Invoice Toggle & Upload */}

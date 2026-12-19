@@ -59,6 +59,7 @@ var PAYMENT_HEADERS = [
   'invoice_url',
   'otp',
   'created_by',
+  'requested_by',
 ];
 
 /**
@@ -410,6 +411,7 @@ function listPayments() {
   var headers = values[0].map(function (h) {
     return String(h).trim().toLowerCase();
   });
+  var idxRequestedBy = headers.indexOf('requested_by');
 
   var payments = [];
   for (var i = 1; i < values.length; i++) {
@@ -428,6 +430,7 @@ function listPayments() {
       invoice_url: String(row[headers.indexOf('invoice_url')] || '').trim(),
       otp: String(row[headers.indexOf('otp')] == null ? '' : row[headers.indexOf('otp')]).trim(),
       created_by: String(row[headers.indexOf('created_by')] || '').trim().toLowerCase(),
+      requested_by: idxRequestedBy !== -1 ? String(row[idxRequestedBy] || '').trim() : '',
     });
   }
 
@@ -479,6 +482,11 @@ function addPayment(user, payload) {
     throw createHttpError(400, 'Purpose is required (max 500 characters).');
   }
 
+  var requestedBy = String(payload.requested_by || '').trim();
+  if (!requestedBy || requestedBy.length > 120) {
+    throw createHttpError(400, 'Payment Requested By is required (max 120 characters).');
+  }
+
   var hasInvoice = payload.status === 'Done' || payload.hasInvoice === true;
   var otp = String(payload.otp == null ? '' : payload.otp).trim();
   if (otp.length > 50) {
@@ -507,37 +515,11 @@ function addPayment(user, payload) {
   lock.waitLock(15000);
   try {
     var sheet = getRequiredSheet(CONFIG.SHEET_NAMES.PAYMENTS);
+    var headers = ensureRequestedByColumn(sheet);
     var id = 'PAY-' + Utilities.getUuid().slice(0, 8).toUpperCase();
     var timestamp = new Date().toISOString();
 
-    var rowValues = [
-      id,
-      timestamp,
-      dateStr,
-      amount,
-      creditCard,
-      purpose,
-      status,
-      invoiceUrl,
-      otp,
-      user.email,
-    ];
-
-    sheet.appendRow(rowValues);
-    var lastRow = sheet.getLastRow();
-
-    // Preserve date string and OTP leading zeros as plain text
-    sheet.getRange(lastRow, 2).setNumberFormat('@');
-    sheet.getRange(lastRow, 3).setNumberFormat('@');
-    sheet.getRange(lastRow, 4).setNumberFormat('#,##0.00');
-    sheet.getRange(lastRow, 9).setNumberFormat('@');
-
-    // Re-write plain-text cells explicitly after setting format to prevent auto-coercion
-    sheet.getRange(lastRow, 2).setValue(timestamp);
-    sheet.getRange(lastRow, 3).setValue(dateStr);
-    sheet.getRange(lastRow, 9).setValue(otp);
-
-    return {
+    var record = {
       id: id,
       timestamp: timestamp,
       date: dateStr,
@@ -548,7 +530,39 @@ function addPayment(user, payload) {
       invoice_url: invoiceUrl,
       otp: otp,
       created_by: user.email,
+      requested_by: requestedBy,
     };
+
+    var rowValues = headers.map(function (h) {
+      return Object.prototype.hasOwnProperty.call(record, h) ? record[h] : '';
+    });
+
+    sheet.appendRow(rowValues);
+    var lastRow = sheet.getLastRow();
+
+    // Preserve timestamp, date string, and OTP leading zeros as plain text
+    var idxTimestamp = headers.indexOf('timestamp');
+    var idxDate = headers.indexOf('date');
+    var idxAmount = headers.indexOf('amount');
+    var idxOtp = headers.indexOf('otp');
+
+    if (idxTimestamp !== -1) {
+      sheet.getRange(lastRow, idxTimestamp + 1).setNumberFormat('@');
+      sheet.getRange(lastRow, idxTimestamp + 1).setValue(timestamp);
+    }
+    if (idxDate !== -1) {
+      sheet.getRange(lastRow, idxDate + 1).setNumberFormat('@');
+      sheet.getRange(lastRow, idxDate + 1).setValue(dateStr);
+    }
+    if (idxAmount !== -1) {
+      sheet.getRange(lastRow, idxAmount + 1).setNumberFormat('#,##0.00');
+    }
+    if (idxOtp !== -1) {
+      sheet.getRange(lastRow, idxOtp + 1).setNumberFormat('@');
+      sheet.getRange(lastRow, idxOtp + 1).setValue(otp);
+    }
+
+    return record;
   } finally {
     lock.releaseLock();
   }
@@ -612,6 +626,8 @@ function attachInvoice(user, payload) {
     sheet.getRange(targetRowNumber, idxStatus + 1).setValue('Done');
     sheet.getRange(targetRowNumber, idxUrl + 1).setValue(uploadResult.url);
 
+    var idxRequestedBy = headers.indexOf('requested_by');
+
     return {
       id: targetId,
       timestamp: normalizeTimestamp(rowData[headers.indexOf('timestamp')]),
@@ -623,6 +639,7 @@ function attachInvoice(user, payload) {
       invoice_url: uploadResult.url,
       otp: String(rowData[headers.indexOf('otp')] || '').trim(),
       created_by: String(rowData[headers.indexOf('created_by')] || '').trim().toLowerCase(),
+      requested_by: idxRequestedBy !== -1 ? String(rowData[idxRequestedBy] || '').trim() : '',
       updated_by: user.email,
     };
   } finally {
@@ -709,6 +726,36 @@ function getRequiredSheet(name) {
     throw createHttpError(500, 'Missing required sheet tab: "' + name + '".');
   }
   return sheet;
+}
+
+/**
+ * Idempotent migration helper: ensures the `requested_by` column header exists on
+ * the Payments sheet without shifting any existing columns.
+ * Can be run manually once from the Apps Script editor or automatically on addPayment().
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} [sheetArg]
+ * @returns {string[]} Lowercased header names in sheet column order
+ */
+function ensureRequestedByColumn(sheetArg) {
+  var sheet = sheetArg || getRequiredSheet(CONFIG.SHEET_NAMES.PAYMENTS);
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var headers = headerRow.map(function (h) {
+    return String(h || '').trim().toLowerCase();
+  });
+
+  // Strip trailing empty header cells when finding insertion column
+  while (headers.length > 0 && !headers[headers.length - 1]) {
+    headers.pop();
+  }
+
+  if (headers.indexOf('requested_by') === -1) {
+    var nextCol = headers.length + 1;
+    sheet.getRange(1, nextCol).setValue('requested_by');
+    headers.push('requested_by');
+  }
+
+  return headers;
 }
 
 function formatLast4(value) {
