@@ -137,7 +137,7 @@ export const EntryForm: React.FC<EntryFormProps> = ({
       const payload: AddPaymentPayload = {
         date,
         amount: Math.round(parsedAmount * 100) / 100,
-        credit_card: creditCard,
+        credit_card: creditCards[Number(creditCard)]?.card_name ?? '',
         purpose: purpose.trim(),
         requested_by: requestedBy.trim(),
         status: invoiceMode,
@@ -264,8 +264,8 @@ export const EntryForm: React.FC<EntryFormProps> = ({
                       ? 'No active cards found in CreditCards tab'
                       : 'Select a credit card'}
                 </option>
-                {creditCards.map((card) => (
-                  <option key={card.card_name} value={card.card_name}>
+                {creditCards.map((card, idx) => (
+                  <option key={idx} value={String(idx)}>
                     {card.card_name}
                     {card.last4 ? ` (•••• ${card.last4})` : ''}
                     {card.issuer ? ` — ${card.issuer}` : ''}
