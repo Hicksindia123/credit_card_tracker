@@ -156,10 +156,16 @@ export const TableView: React.FC<TableViewProps> = ({ payments, last4ByCard, onA
       'otp',
       'created_by',
       'requested_by',
+      'card_last4',
     ];
     const escapeCell = (v: string | number) => {
       const s = String(v ?? '');
       return `"${s.replace(/"/g, '""')}"`;
+    };
+    // Prefixed so spreadsheets keep it as text; a bare 0042 would open as 42.
+    const csvLast4 = (cardName: string) => {
+      const last4 = last4ByCard.get(cardName);
+      return last4 ? `XXXX${last4}` : '';
     };
     const rows = filteredAndSorted.map((p) =>
       [
@@ -174,6 +180,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, last4ByCard, onA
         p.otp,
         p.created_by,
         p.requested_by,
+        csvLast4(p.credit_card),
       ]
         .map(escapeCell)
         .join(',')
