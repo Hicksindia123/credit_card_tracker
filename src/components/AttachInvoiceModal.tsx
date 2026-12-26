@@ -3,6 +3,7 @@ import { Upload, X, Loader2, Paperclip } from 'lucide-react';
 import type { FileUploadPayload, Payment } from '../types';
 import {
   fileToBase64Payload,
+  formatCardLabel,
   formatDateDisplay,
   formatFileSize,
   formatINRFull,
@@ -11,12 +12,14 @@ import {
 
 interface AttachInvoiceModalProps {
   payment: Payment | null;
+  last4ByCard: Map<string, string>;
   onClose: () => void;
   onAttach: (paymentId: string, file: FileUploadPayload) => Promise<void>;
 }
 
 export const AttachInvoiceModal: React.FC<AttachInvoiceModalProps> = ({
   payment,
+  last4ByCard,
   onClose,
   onAttach,
 }) => {
@@ -92,7 +95,9 @@ export const AttachInvoiceModal: React.FC<AttachInvoiceModalProps> = ({
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Card</span>
-              <span className="font-medium text-slate-800">{payment.credit_card}</span>
+              <span className="font-medium text-slate-800">
+                {formatCardLabel(payment.credit_card, last4ByCard)}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Amount</span>

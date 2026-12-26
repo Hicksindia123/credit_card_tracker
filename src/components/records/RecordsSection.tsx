@@ -163,6 +163,7 @@ export const RecordsSection: React.FC<RecordsSectionProps> = ({
 
       <AttachInvoiceModal
         payment={attachingPayment}
+        last4ByCard={last4ByCard}
         onClose={() => setAttachingPayment(null)}
         onAttach={onAttachInvoice}
       />
