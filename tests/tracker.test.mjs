@@ -368,6 +368,35 @@ test('buildDailyReportData and buildDailyReportHtml compute daily + MTD summarie
   assert.match(bigHtml, /\+7 additional payments/);
 });
 
+test('daily report shows card last 4 digits and omits missing or ambiguous ones', () => {
+  const header = ['card_name', 'last4', 'issuer', 'active'];
+  const { sandbox } = loadAppsScriptContext({
+    cardsRows: [
+      header,
+      ['Card A', 42, 'HDFC', true],
+      ['Card B', '1111', 'Axis', true],
+      ['Card B', '2222', 'Axis', true],
+      ['Card C', '', 'Axis', true],
+    ],
+  });
+  const payments = ['Card A', 'Card B', 'Card C'].map((credit_card, i) => ({
+    id: `PAY-${i}`, date: '2026-12-19', amount: 100, credit_card, purpose: 'x', requested_by: 'y', status: 'Done',
+  }));
+  const html = sandbox.buildDailyReportHtml(
+    sandbox.buildDailyReportData(payments, '2026-12-19', 'Asia/Kolkata', sandbox.getReportCardLast4Map())
+  );
+  // Once in the daily table and once in the MTD breakdown
+  assert.equal(html.split('•••• 0042').length - 1, 2);
+  assert.equal(html.split('••••').length - 1, 2);
+
+  // A CreditCards sheet failure must not block the report
+  sandbox.listCreditCards = () => {
+    throw new Error('missing sheet');
+  };
+  sandbox.console = { error() {} };
+  assert.equal(Object.keys(sandbox.getReportCardLast4Map()).length, 0);
+});
+
 test('sendDailyPaymentReport sends single PDF email using Script Properties config', () => {
   const { sandbox, sentEmails } = loadAppsScriptContext({
     paymentRows: [

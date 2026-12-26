@@ -148,7 +148,7 @@ function sendDailyPaymentReport(options) {
       : getTodayInTimeZone(config.timeZone);
 
   var payments = listPayments();
-  var reportData = buildDailyReportData(payments, reportDateStr, config.timeZone);
+  var reportData = buildDailyReportData(payments, reportDateStr, config.timeZone, getReportCardLast4Map());
   var pdfBlob = generateDailyReportPdfFromData(reportData);
 
   var subject =
@@ -194,14 +194,55 @@ function previewDailyReportHtml(reportDateStr) {
       ? reportDateStr.trim()
       : getTodayInTimeZone(config.timeZone);
   var payments = listPayments();
-  var data = buildDailyReportData(payments, targetDate, config.timeZone);
+  var data = buildDailyReportData(payments, targetDate, config.timeZone, getReportCardLast4Map());
   return buildDailyReportHtml(data);
 }
 
 /**
- * Pure aggregation function: computes daily and MTD metrics and breakdowns.
+ * Maps card name -> last 4 digits for active cards. Names shared by cards with different
+ * digits are left out rather than showing the wrong number.
  */
-function buildDailyReportData(payments, reportDateStr, timeZone) {
+function buildCardLast4Map(cards) {
+  var map = Object.create(null);
+  var ambiguous = [];
+  for (var i = 0; i < cards.length; i++) {
+    var name = cards[i].card_name;
+    var last4 = cards[i].last4;
+    if (!last4) continue;
+    if (map[name] && map[name] !== last4) ambiguous.push(name);
+    map[name] = last4;
+  }
+  for (var j = 0; j < ambiguous.length; j++) {
+    delete map[ambiguous[j]];
+  }
+  return map;
+}
+
+/**
+ * Card digits are optional detail, so a CreditCards sheet problem must not block the report.
+ */
+function getReportCardLast4Map() {
+  try {
+    return buildCardLast4Map(listCreditCards());
+  } catch (err) {
+    console.error('Daily report: could not load card last 4 digits. ' + err);
+    return Object.create(null);
+  }
+}
+
+function renderCardCell(cardName, last4) {
+  return (
+    escapeHtml(truncateText(cardName || '—', 22)) +
+    (last4 ? ' <span class="card-digits">•••• ' + escapeHtml(last4) + '</span>' : '')
+  );
+}
+
+/**
+ * Pure aggregation function: computes daily and MTD metrics and breakdowns.
+ * Optional last4ByCard (card name -> last 4 digits) adds the digits next to card names.
+ */
+function buildDailyReportData(payments, reportDateStr, timeZone, last4ByCard) {
+  var cardDigits = last4ByCard || Object.create(null);
   var safePayments = Array.isArray(payments) ? payments : [];
   var monthPrefix = reportDateStr.slice(0, 7);
   var mtdStartDate = monthPrefix + '-01';
@@ -230,11 +271,16 @@ function buildDailyReportData(payments, reportDateStr, timeZone) {
 
   var dailyTotals = summarizePayments(dailyPayments);
   var mtdTotals = summarizePayments(mtdPayments);
+  var mtdByCard = groupPaymentsByField(mtdPayments, 'credit_card', 'Unknown Card', mtdTotals.totalAmount);
+  mtdByCard.forEach(function (row) {
+    row.last4 = cardDigits[row.label] || '';
+  });
 
   return {
     reportDate: reportDateStr,
     mtdStartDate: mtdStartDate,
     monthPrefix: monthPrefix,
+    last4ByCard: cardDigits,
     timeZone: timeZone || REPORT_DEFAULTS.TIMEZONE,
     generatedAt: formatGeneratedAt(new Date(), timeZone || REPORT_DEFAULTS.TIMEZONE),
     daily: {
@@ -255,7 +301,7 @@ function buildDailyReportData(payments, reportDateStr, timeZone) {
       pendingCount: mtdTotals.pendingCount,
       pendingAmount: mtdTotals.pendingAmount,
       byRequestedBy: groupPaymentsByField(mtdPayments, 'requested_by', 'Unspecified', mtdTotals.totalAmount),
-      byCard: groupPaymentsByField(mtdPayments, 'credit_card', 'Unknown Card', mtdTotals.totalAmount),
+      byCard: mtdByCard,
     },
   };
 }
@@ -344,7 +390,7 @@ function generateDailyReportPdfFromData(reportData) {
  * Convenience helper to generate a PDF Blob directly from a payments array and date.
  */
 function generateDailyReportPdf(payments, reportDateStr, timeZone) {
-  var data = buildDailyReportData(payments, reportDateStr, timeZone);
+  var data = buildDailyReportData(payments, reportDateStr, timeZone, getReportCardLast4Map());
   return generateDailyReportPdfFromData(data);
 }
 
@@ -386,7 +432,7 @@ function buildDailyReportHtml(data) {
         '<tr>' +
         '<td class="col-idx">' + (i + 1) + '</td>' +
         '<td class="mono">' + escapeHtml(p.id || '—') + '</td>' +
-        '<td>' + escapeHtml(truncateText(p.credit_card || '—', 22)) + '</td>' +
+        '<td>' + renderCardCell(p.credit_card, data.last4ByCard[p.credit_card]) + '</td>' +
         '<td>' + escapeHtml(truncateText(p.purpose || '—', 38)) + '</td>' +
         '<td>' + escapeHtml(truncateText(requestedBy, 20)) + '</td>' +
         '<td class="col-status"><span class="badge ' + (isDone ? 'badge-done' : 'badge-pending') + '">' +
@@ -464,6 +510,7 @@ function buildDailyReportHtml(data) {
     'table.data tr.overflow-row td { background: #fffbeb; color: #92400e; font-style: italic; }' +
     '.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }' +
     '.mono { font-family: "Courier New", monospace; font-size: 7pt; color: #475569; white-space: nowrap; }' +
+    '.card-digits { color: #64748b; font-size: 6.8pt; white-space: nowrap; }' +
     '.col-idx { width: 18px; text-align: center; color: #64748b; }' +
     '.col-status { text-align: center; width: 46px; }' +
     '.badge { display: inline-block; padding: 1px 5px; border-radius: 8px; font-size: 6.6pt; font-weight: bold; }' +
@@ -643,7 +690,7 @@ function renderBreakdownTableRows(rows, maxRows, grandTotal, emptyMessage) {
     var item = visible[i];
     html +=
       '<tr>' +
-      '<td>' + escapeHtml(truncateText(item.label, 22)) + '</td>' +
+      '<td>' + renderCardCell(item.label, item.last4) + '</td>' +
       '<td class="num">' + item.count + '</td>' +
       '<td class="num">' + item.pendingCount + '</td>' +
       '<td class="num">' + escapeHtml(formatInrReport(item.amount)) + '</td>' +
