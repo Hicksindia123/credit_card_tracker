@@ -17,7 +17,7 @@ import {
   parseAuthUserFromToken,
   saveSession,
 } from './utils/auth';
-import { formatINRFull } from './utils/format';
+import { buildCardLast4Map, formatCardLabel, formatINRFull } from './utils/format';
 import { LoginScreen } from './components/LoginScreen';
 import { AccessDeniedScreen } from './components/AccessDeniedScreen';
 import { Header } from './components/Header';
@@ -178,10 +178,11 @@ export function App() {
     try {
       const created = await api.addPayment(user.idToken, payload);
       setPayments((prev) => [created, ...prev]);
+      const cardLabel = formatCardLabel(created.credit_card, buildCardLast4Map(creditCards));
       pushToast(
         'success',
         `Payment logged (${created.id})`,
-        `${formatINRFull(created.amount)} on ${created.credit_card} · Req. by ${created.requested_by} · Status: ${created.status}`
+        `${formatINRFull(created.amount)} on ${cardLabel} · Req. by ${created.requested_by} · Status: ${created.status}`
       );
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
