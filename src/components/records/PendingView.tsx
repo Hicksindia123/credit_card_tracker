@@ -1,14 +1,15 @@
 import React, { useMemo } from 'react';
 import { Paperclip, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import type { Payment } from '../../types';
-import { formatDateDisplay, formatINRFull } from '../../utils/format';
+import { formatCardLabel, formatDateDisplay, formatINRFull } from '../../utils/format';
 
 interface PendingViewProps {
   payments: Payment[];
+  last4ByCard: Map<string, string>;
   onAttachClick: (payment: Payment) => void;
 }
 
-export const PendingView: React.FC<PendingViewProps> = ({ payments, onAttachClick }) => {
+export const PendingView: React.FC<PendingViewProps> = ({ payments, last4ByCard, onAttachClick }) => {
   const pendingRows = useMemo(
     () => payments.filter((p) => p.status === 'Pending'),
     [payments]
@@ -72,7 +73,9 @@ export const PendingView: React.FC<PendingViewProps> = ({ payments, onAttachClic
                   {formatDateDisplay(p.date)}
                 </span>
                 <span className="text-xs text-slate-300">•</span>
-                <span className="text-xs font-semibold text-indigo-700">{p.credit_card}</span>
+                <span className="text-xs font-semibold text-indigo-700">
+                  {formatCardLabel(p.credit_card, last4ByCard)}
+                </span>
               </div>
 
               <p className="text-sm font-semibold text-slate-900 break-words">{p.purpose}</p>

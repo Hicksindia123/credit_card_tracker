@@ -151,7 +151,11 @@ export const RecordsSection: React.FC<RecordsSectionProps> = ({
             />
           )}
           {activeTab === 'pending' && (
-            <PendingView payments={payments} onAttachClick={setAttachingPayment} />
+            <PendingView
+              payments={payments}
+              last4ByCard={last4ByCard}
+              onAttachClick={setAttachingPayment}
+            />
           )}
           {activeTab === 'trends' && <TrendsView payments={payments} />}
         </>
