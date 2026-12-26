@@ -13,10 +13,11 @@ import {
   Inbox,
 } from 'lucide-react';
 import type { Payment } from '../../types';
-import { formatDateDisplay, formatINRFull } from '../../utils/format';
+import { formatCardLabel, formatDateDisplay, formatINRFull } from '../../utils/format';
 
 interface TableViewProps {
   payments: Payment[];
+  last4ByCard: Map<string, string>;
   onAttachClick: (payment: Payment) => void;
 }
 
@@ -30,7 +31,7 @@ type SortField =
   | 'created_by';
 type SortDir = 'asc' | 'desc';
 
-export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick }) => {
+export const TableView: React.FC<TableViewProps> = ({ payments, last4ByCard, onAttachClick }) => {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -98,6 +99,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
           p.id,
           p.purpose,
           p.credit_card,
+          last4ByCard.get(p.credit_card) ?? '',
           p.requested_by,
           p.otp,
           p.created_by,
@@ -124,6 +126,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
     });
   }, [
     payments,
+    last4ByCard,
     search,
     dateFrom,
     dateTo,
@@ -246,7 +249,7 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
               <option value="ALL">All Cards</option>
               {uniqueCards.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {formatCardLabel(c, last4ByCard)}
                 </option>
               ))}
             </select>
@@ -389,7 +392,12 @@ export const TableView: React.FC<TableViewProps> = ({ payments, onAttachClick })
                       <div className="text-[11px] font-mono text-slate-400">{p.id}</div>
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap text-sm font-medium text-slate-800">
-                      {p.credit_card}
+                      <div>{p.credit_card}</div>
+                      {last4ByCard.has(p.credit_card) && (
+                        <div className="text-[11px] font-mono text-slate-400">
+                          •••• {last4ByCard.get(p.credit_card)}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-sm text-slate-700 max-w-xs">
                       <p className="line-clamp-2">{p.purpose}</p>

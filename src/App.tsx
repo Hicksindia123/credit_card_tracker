@@ -269,6 +269,7 @@ export function App() {
         ) : (
           <RecordsSection
             payments={payments}
+            creditCards={creditCards}
             loading={loadingData}
             error={dataError}
             onRetry={() => void fetchPortalData(user)}

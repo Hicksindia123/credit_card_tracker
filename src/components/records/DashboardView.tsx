@@ -24,6 +24,7 @@ import {
 } from 'recharts';
 import type { Payment } from '../../types';
 import {
+  formatCardLabel,
   formatDateDisplay,
   formatINR,
   formatINRCompact,
@@ -32,6 +33,7 @@ import {
 
 interface DashboardViewProps {
   payments: Payment[];
+  last4ByCard: Map<string, string>;
   onGoToPending: () => void;
 }
 
@@ -41,7 +43,11 @@ const STATUS_COLORS = {
   Pending: '#f59e0b',
 };
 
-export const DashboardView: React.FC<DashboardViewProps> = ({ payments, onGoToPending }) => {
+export const DashboardView: React.FC<DashboardViewProps> = ({
+  payments,
+  last4ByCard,
+  onGoToPending,
+}) => {
   const now = new Date();
   const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const currentYearPrefix = `${now.getFullYear()}-`;
@@ -267,6 +273,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ payments, onGoToPe
           <p className="mt-3 text-lg font-bold text-slate-900 truncate">
             {kpis.topCard ? kpis.topCard.name : '—'}
           </p>
+          {kpis.topCard && last4ByCard.has(kpis.topCard.name) && (
+            <p className="text-xs font-mono text-slate-500">
+              •••• {last4ByCard.get(kpis.topCard.name)}
+            </p>
+          )}
           <p className="mt-1 text-xs text-slate-500">
             {kpis.topCard
               ? `${formatINR(kpis.topCard.amount, false)} (${kpis.topCard.share}% of total)`
@@ -330,7 +341,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ payments, onGoToPe
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis
                   dataKey="card"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  height={44}
+                  tick={({ x, y, payload }) => (
+                    <text x={x} y={y} textAnchor="middle" fontSize={11} fill="#64748b">
+                      <tspan x={x} dy="0.71em">
+                        {payload.value}
+                      </tspan>
+                      {last4ByCard.has(payload.value) && (
+                        <tspan x={x} dy="1.35em">
+                          •••• {last4ByCard.get(payload.value)}
+                        </tspan>
+                      )}
+                    </text>
+                  )}
                   tickMargin={8}
                 />
                 <YAxis
@@ -340,6 +363,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ payments, onGoToPe
                 />
                 <Tooltip
                   formatter={(value) => [formatINRFull(Number(value)), 'Total Spend']}
+                  labelFormatter={(label) => formatCardLabel(String(label), last4ByCard)}
                   contentStyle={{
                     borderRadius: '12px',
                     borderColor: '#e2e8f0',

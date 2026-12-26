@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Table as TableIcon,
   LayoutDashboard,
@@ -7,7 +7,8 @@ import {
   AlertTriangle,
   RefreshCw,
 } from 'lucide-react';
-import type { FileUploadPayload, Payment, RecordsTab } from '../../types';
+import type { CreditCard, FileUploadPayload, Payment, RecordsTab } from '../../types';
+import { buildCardLast4Map } from '../../utils/format';
 import { TableView } from './TableView';
 import { DashboardView } from './DashboardView';
 import { PendingView } from './PendingView';
@@ -16,6 +17,7 @@ import { AttachInvoiceModal } from '../AttachInvoiceModal';
 
 interface RecordsSectionProps {
   payments: Payment[];
+  creditCards: CreditCard[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
@@ -24,6 +26,7 @@ interface RecordsSectionProps {
 
 export const RecordsSection: React.FC<RecordsSectionProps> = ({
   payments,
+  creditCards,
   loading,
   error,
   onRetry,
@@ -31,6 +34,8 @@ export const RecordsSection: React.FC<RecordsSectionProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<RecordsTab>('dashboard');
   const [attachingPayment, setAttachingPayment] = useState<Payment | null>(null);
+
+  const last4ByCard = useMemo(() => buildCardLast4Map(creditCards), [creditCards]);
 
   const pendingCount = payments.filter((p) => p.status === 'Pending').length;
 
@@ -134,11 +139,16 @@ export const RecordsSection: React.FC<RecordsSectionProps> = ({
           {activeTab === 'dashboard' && (
             <DashboardView
               payments={payments}
+              last4ByCard={last4ByCard}
               onGoToPending={() => setActiveTab('pending')}
             />
           )}
           {activeTab === 'table' && (
-            <TableView payments={payments} onAttachClick={setAttachingPayment} />
+            <TableView
+              payments={payments}
+              last4ByCard={last4ByCard}
+              onAttachClick={setAttachingPayment}
+            />
           )}
           {activeTab === 'pending' && (
             <PendingView payments={payments} onAttachClick={setAttachingPayment} />

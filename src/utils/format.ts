@@ -1,4 +1,4 @@
-import type { FileUploadPayload } from '../types';
+import type { CreditCard, FileUploadPayload } from '../types';
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -38,6 +38,28 @@ export function formatINRCompact(amount: number): string {
     return `₹${(safe / 1000).toFixed(1)}k`;
   }
   return inrWholeFormatter.format(safe);
+}
+
+/**
+ * Maps card name -> last 4 digits. Payments only store the card name, so names shared by
+ * cards with different digits are left out rather than showing the wrong number.
+ */
+export function buildCardLast4Map(cards: CreditCard[]): Map<string, string> {
+  const map = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  for (const { card_name, last4 } of cards) {
+    if (!last4) continue;
+    const existing = map.get(card_name);
+    if (existing !== undefined && existing !== last4) ambiguous.add(card_name);
+    map.set(card_name, last4);
+  }
+  ambiguous.forEach((name) => map.delete(name));
+  return map;
+}
+
+export function formatCardLabel(cardName: string, last4ByCard: Map<string, string>): string {
+  const last4 = last4ByCard.get(cardName);
+  return last4 ? `${cardName} (•••• ${last4})` : cardName;
 }
 
 export function getTodayYYYYMMDD(): string {
